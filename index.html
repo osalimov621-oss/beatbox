@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BeatBox Studio-16</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background-color: #121316;
+            color: #EAEFF8;
+            font-family: 'Syne', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+        }
+        .groovebox {
+            background-color: #1E2229;
+            border: 2px solid #2A2F3B;
+            border-radius: 12px;
+            padding: 20px;
+            width: 100%;
+            max-width: 860px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1);
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #2A2F3B;
+            padding-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .logo {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: #EAEFF8;
+        }
+        .logo span {
+            color: #FF5500;
+        }
+        .lcd {
+            background-color: #0b0c0e;
+            border: 1px solid #00E5FF33;
+            border-radius: 6px;
+            padding: 8px 15px;
+            font-family: 'Share Tech Mono', monospace;
+            color: #00E5FF;
+            font-size: 13px;
+            text-shadow: 0 0 8px rgba(0,229,255,0.4);
+            letter-spacing: 1px;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        /* Big Pads Section */
+        .pads-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .pad {
+            background: linear-gradient(145deg, #232833, #191d24);
+            border: 2px solid #2A2F3B;
+            border-radius: 10px;
+            height: 85px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+            user-select: none;
+        }
+        .pad:hover {
+            border-color: #00E5FF55;
+        }
+        .pad:active, .pad.active {
+            transform: scale(0.97);
+            background: linear-gradient(145deg, #191d24, #232833);
+            border-color: #00E5FF;
+            box-shadow: 0 0 12px rgba(0,229,255,0.5), inset 0 2px 4px rgba(0,0,0,0.8);
+        }
+        .pad-title {
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+            color: #EAEFF8;
+        }
+        .pad-sub {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 10px;
+            color: #8892b0;
+        }
+        .pad[data-sound="kick"] .pad-sub { color: #FF5500; }
+        .pad[data-sound="snare"] .pad-sub { color: #00E5FF; }
+        .pad[data-sound="hihat"] .pad-sub { color: #39FF14; }
+        .pad[data-sound="clap"] .pad-sub { color: #FF0055; }
+
+        /* Sequencer Grid Section with Mobile Scroll Support */
+        .sequencer-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin-bottom: 20px;
+            padding-bottom: 5px;
+        }
+        .sequencer-section {
+            background: #14171d;
+            border: 1px solid #2A2F3B;
+            border-radius: 8px;
+            padding: 15px;
+            min-width: 580px; /* guarantees touch usability on phones */
+        }
+        .track-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .track-row:last-child {
+            margin-bottom: 0;
+        }
+        .track-label {
+            width: 75px;
+            font-size: 11px;
+            font-weight: 700;
+            font-family: 'Share Tech Mono', monospace;
+            color: #8892b0;
+            letter-spacing: 1px;
+        }
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(16, 1fr);
+            gap: 5px;
+            flex-grow: 1;
+        }
+        .step-btn {
+            background: #1a1e26;
+            border: 1px solid #2a303e;
+            border-radius: 4px;
+            height: 36px;
+            cursor: pointer;
+            transition: background 0.1s, border-color 0.1s;
+        }
+        .step-btn:hover {
+            border-color: #00E5FF;
+        }
+        .step-btn.active {
+            background: #FF5500;
+            border-color: #ff7733;
+            box-shadow: 0 0 8px rgba(255,85,0,0.6);
+        }
+        .step-btn.playing {
+            border-color: #00E5FF !important;
+        }
+        .step-btn.active.playing {
+            box-shadow: 0 0 12px #00E5FF;
+        }
+        .step-btn:nth-child(4n) {
+            margin-right: 6px;
+        }
+
+        /* Controls & Panels */
+        .control-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            border-top: 2px solid #2A2F3B;
+            padding-top: 15px;
+        }
+        .control-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .transport-group, .preset-group, .slots-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .btn {
+            background: #232833;
+            border: 1px solid #3b4354;
+            color: #EAEFF8;
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 11px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .btn:hover {
+            background: #2d3442;
+            border-color: #00E5FF;
+        }
+        .btn-primary {
+            background: #FF5500;
+            border-color: #ff7733;
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: #ff661a;
+        }
+        .btn-danger {
+            background: #331a1a;
+            color: #ff5555;
+            border-color: #552222;
+        }
+        .btn-danger:hover {
+            background: #442222;
+            border-color: #ff5555;
+        }
+        .btn-preset {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 10px;
+            padding: 7px 8px;
+            background: #191d24;
+            color: #00E5FF;
+            border-color: #00E5FF44;
+        }
+        .btn-preset:hover {
+            background: #00E5FF11;
+            border-color: #00E5FF;
+        }
+        .slot-container {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+        .slot-label {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 10px;
+            color: #8892b0;
+            margin-right: 2px;
+        }
+        .btn-slot {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 9px;
+            padding: 6px 6px;
+            background: #191d24;
+            color: #e5ff00;
+            border-color: #e5ff0044;
+        }
+        .btn-slot:hover {
+            background: #e5ff0011;
+            border-color: #e5ff00;
+        }
+        
+        /* Tempo Slider */
+        .tempo-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #14171d;
+            border: 1px solid #2A2F3B;
+            padding: 6px 10px;
+            border-radius: 6px;
+        }
+        .tempo-control label {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 10px;
+            color: #8892b0;
+        }
+        .tempo-slider {
+            -webkit-appearance: none;
+            width: 90px;
+            height: 4px;
+            background: #2a303e;
+            border-radius: 2px;
+            outline: none;
+        }
+        .tempo-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #00E5FF;
+            cursor: pointer;
+            box-shadow: 0 0 6px #00E5FF;
+        }
+
+        /* Responsive Mobile Adjustments */
+        @media (max-width: 600px) {
+            .pads-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .pad {
+                height: 70px;
+            }
+            .groovebox {
+                padding: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="groovebox">
+        <div class="header">
+            <div class="logo">BEAT<span>BOX</span></div>
+            <div class="lcd" id="lcdStatus">STATUS: READY - [1-4] PADS | [SPACE] PLAY</div>
+        </div>
+
+        <!-- 4 Big Live Pads (Keyboard 1-4 supported) -->
+        <div class="pads-container">
+            <div class="pad" data-sound="kick" onclick="triggerAndFlash('kick', this)">
+                <div class="pad-title">[1] KICK</div>
+                <div class="pad-sub">SUB 808</div>
+            </div>
+            <div class="pad" data-sound="snare" onclick="triggerAndFlash('snare', this)">
+                <div class="pad-title">[2] SNARE</div>
+                <div class="pad-sub">ACOUSTIC</div>
+            </div>
+            <div class="pad" data-sound="hihat" onclick="triggerAndFlash('hihat', this)">
+                <div class="pad-title">[3] HI-HAT</div>
+                <div class="pad-sub">CLOSED</div>
+            </div>
+            <div class="pad" data-sound="clap" onclick="triggerAndFlash('clap', this)">
+                <div class="pad-title">[4] CLAP</div>
+                <div class="pad-sub">909 BURST</div>
+            </div>
+        </div>
+
+        <!-- 16-Step Sequencer Grid (Mobile Scrollable Wrapper) -->
+        <div class="sequencer-wrapper">
+            <div class="sequencer-section" id="sequencerGrid">
+                <!-- Populated dynamically via JS -->
+            </div>
+        </div>
+
+        <!-- Controls & Presets Panel -->
+        <div class="control-panel">
+            <!-- Row 1: Transport, Tempo Slider, Clear -->
+            <div class="control-row">
+                <div class="transport-group">
+                    <button class="btn btn-primary" id="playBtn" onclick="togglePlay()">PLAY [SPC]</button>
+                    <button class="btn" onclick="stopSequence()">STOP</button>
+                    <button class="btn btn-danger" onclick="clearPattern()">CLEAR</button>
+                </div>
+                
+                <div class="tempo-control">
+                    <label>BPM</label>
+                    <input type="range" min="60" max="180" value="120" class="tempo-slider" id="tempoSlider" oninput="changeTempo(this.value)">
+                    <div class="lcd" id="bpmDisplay" style="padding: 3px 6px; font-size: 10px;">120 BPM</div>
+                </div>
+            </div>
+
+            <!-- Row 2: Presets & LocalStorage Save/Load Slots -->
+            <div class="control-row" style="border-top: 1px solid #2A2F3B; padding-top: 10px;">
+                <div class="preset-group">
+                    <span style="font-family:'Share Tech Mono'; font-size:10px; color:#8892b0;">PRESETS:</span>
+                    <button class="btn btn-preset" onclick="loadPreset('house')">HOUSE</button>
+                    <button class="btn btn-preset" onclick="loadPreset('boomBap')">BOOM-BAP</button>
+                    <button class="btn btn-preset" onclick="loadPreset('synthwave')">SYNTHWAVE</button>
+                </div>
+
+                <div class="slots-group">
+                    <span class="slot-label">SLOTS:</span>
+                    <div class="slot-container">
+                        <button class="btn btn-slot" onclick="saveToSlot(1)" title="Save Slot 1">SV 1</button>
+                        <button class="btn btn-slot" onclick="loadFromSlot(1)" title="Load Slot 1">LD 1</button>
+                    </div>
+                    <div class="slot-container">
+                        <button class="btn btn-slot" onclick="saveToSlot(2)" title="Save Slot 2">SV 2</button>
+                        <button class="btn btn-slot" onclick="loadFromSlot(2)" title="Load Slot 2">LD 2</button>
+                    </div>
+                    <div class="slot-container">
+                        <button class="btn btn-slot" onclick="saveToSlot(3)" title="Save Slot 3">SV 3</button>
+                        <button class="btn btn-slot" onclick="loadFromSlot(3)" title="Load Slot 3">LD 3</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let audioCtx = null;
+        let isPlaying = false;
+        let currentStep = 0;
+        let tempo = 120;
+        let timerID = null;
+        let nextNoteTime = 0.0;
+        let scheduleAheadTime = 0.1; // seconds
+        let lookahead = 25.0; // ms
+
+        // Track data structures (16 steps each)
+        const tracks = {
+            kick:  [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+            snare: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+            hihat: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+            clap:  [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0]
+        };
+
+        const trackNames = ['kick', 'snare', 'hihat', 'clap'];
+        const trackLabels = ['KICK', 'SNARE', 'HI-HAT', 'CLAP'];
+
+        // Preset library
+        const presets = {
+            house: {
+                kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+                snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+                hihat: [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
+                clap:  [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1]
+            },
+            boomBap: {
+                kick:  [1,0,0,1, 0,0,1,0, 1,0,0,0, 0,1,0,0],
+                snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+                hihat: [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1],
+                clap:  [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,1,0]
+            },
+            synthwave: {
+                kick:  [1,0,0,0, 1,1,0,0, 1,0,0,0, 0,1,0,0],
+                snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1],
+                hihat: [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1],
+                clap:  [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0]
+            }
+        };
+
+        // Initialize UI Grid
+        function buildSequencerUI() {
+            const container = document.getElementById('sequencerGrid');
+            container.innerHTML = '';
+
+            trackNames.forEach((trName, trIndex) => {
+                const row = document.createElement('div');
+                row.className = 'track-row';
+
+                const label = document.createElement('div');
+                label.className = 'track-label';
+                label.textContent = trackLabels[trIndex];
+                row.appendChild(label);
+
+                const grid = document.createElement('div');
+                grid.className = 'steps-grid';
+
+                for (let i = 0; i < 16; i++) {
+                    const btn = document.createElement('button');
+                    btn.className = 'step-btn';
+                    btn.dataset.track = trName;
+                    btn.dataset.step = i;
+                    if (tracks[trName][i] === 1) {
+                        btn.classList.add('active');
+                    }
+                    btn.onclick = () => toggleStep(trName, i, btn);
+                    grid.appendChild(btn);
+                }
+
+                row.appendChild(grid);
+                container.appendChild(row);
+            });
+        }
+
+        function toggleStep(track, step, btn) {
+            tracks[track][step] = tracks[track][step] === 1 ? 0 : 1;
+            btn.classList.toggle('active');
+            updateLCD(`STEP [${step + 1}] TOGGLED (${track.toUpperCase()})`);
+        }
+
+        function loadPreset(presetName) {
+            initAudio();
+            const p = presets[presetName];
+            trackNames.forEach(tr => {
+                tracks[tr] = [...p[tr]];
+            });
+            buildSequencerUI();
+            updateLCD(`LOADED PRESET: ${presetName.toUpperCase()}`);
+        }
+
+        function clearPattern() {
+            trackNames.forEach(tr => {
+                tracks[tr] = new Array(16).fill(0);
+            });
+            buildSequencerUI();
+            updateLCD('PATTERN CLEARED');
+        }
+
+        function changeTempo(val) {
+            tempo = parseInt(val);
+            document.getElementById('bpmDisplay').textContent = tempo + ' BPM';
+            updateLCD(`TEMPO: ${tempo} BPM`);
+        }
+
+        // LocalStorage Save & Load Slots
+        function saveToSlot(slotNum) {
+            const data = JSON.stringify(tracks);
+            localStorage.setItem(`beatbox_slot_${slotNum}`, data);
+            updateLCD(`SAVED CURRENT PATTERN TO SLOT ${slotNum}`);
+        }
+
+        function loadFromSlot(slotNum) {
+            initAudio();
+            const data = localStorage.getItem(`beatbox_slot_${slotNum}`);
+            if (data) {
+                const parsed = JSON.parse(data);
+                trackNames.forEach(tr => {
+                    if (parsed[tr]) tracks[tr] = [...parsed[tr]];
+                });
+                buildSequencerUI();
+                updateLCD(`LOADED PATTERN FROM SLOT ${slotNum}`);
+            } else {
+                updateLCD(`SLOT ${slotNum} IS EMPTY`);
+            }
+        }
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function updateLCD(text) {
+            document.getElementById('lcdStatus').textContent = text;
+        }
+
+        // Live Pad Trigger & Flash
+        function triggerAndFlash(type, element) {
+            initAudio();
+            playDrumSound(type, audioCtx.currentTime);
+            if (element) {
+                element.classList.add('active');
+                setTimeout(() => element.classList.remove('active'), 100);
+            }
+            updateLCD(`MANUAL TRIGGER: ${type.toUpperCase()}`);
+        }
+
+        // Keyboard Shortcuts (1-4 for pads, Space for Play/Pause)
+        window.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+            if (e.key === '1') {
+                triggerAndFlash('kick', document.querySelector('[data-sound="kick"]'));
+            } else if (e.key === '2') {
+                triggerAndFlash('snare', document.querySelector('[data-sound="snare"]'));
+            } else if (e.key === '3') {
+                triggerAndFlash('hihat', document.querySelector('[data-sound="hihat"]'));
+            } else if (e.key === '4') {
+                triggerAndFlash('clap', document.querySelector('[data-sound="clap"]'));
+            } else if (e.key === ' ') {
+                e.preventDefault();
+                togglePlay();
+            }
+        });
+
+        // Audio Synthesis Functions
+        function playDrumSound(type, t) {
+            if (type === 'kick') playKick(t);
+            else if (type === 'snare') playSnare(t);
+            else if (type === 'hihat') playHiHat(t);
+            else if (type === 'clap') playClap(t);
+        }
+
+        function playKick(t) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.frequency.setValueAtTime(150, t);
+            osc.frequency.exponentialRampToValueAtTime(38, t + 0.12);
+
+            gain.gain.setValueAtTime(1.0, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+
+            osc.start(t);
+            osc.stop(t + 0.5);
+        }
+
+        function playSnare(t) {
+            const bufferSize = audioCtx.sampleRate * 0.2;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.value = 1000;
+
+            const noiseGain = audioCtx.createGain();
+            noiseGain.gain.setValueAtTime(0.8, t);
+            noiseGain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+
+            noise.connect(filter);
+            filter.connect(noiseGain);
+            noiseGain.connect(audioCtx.destination);
+
+            const osc = audioCtx.createOscillator();
+            const oscGain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(180, t);
+            osc.frequency.exponentialRampToValueAtTime(80, t + 0.1);
+
+            oscGain.gain.setValueAtTime(0.6, t);
+            oscGain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+
+            osc.connect(oscGain);
+            oscGain.connect(audioCtx.destination);
+
+            noise.start(t);
+            noise.stop(t + 0.2);
+            osc.start(t);
+            osc.stop(t + 0.15);
+        }
+
+        function playHiHat(t) {
+            const bufferSize = audioCtx.sampleRate * 0.05;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.value = 7000;
+
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.5, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            noise.start(t);
+            noise.stop(t + 0.05);
+        }
+
+        function playClap(t) {
+            const bufferSize = audioCtx.sampleRate * 0.3;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.value = 1200;
+            filter.Q.value = 1.5;
+
+            const gain = audioCtx.createGain();
+            const delays = [0, 0.010, 0.020, 0.030];
+            delays.forEach((d, idx) => {
+                const burstTime = t + d;
+                const vol = (idx === delays.length - 1) ? 0.7 : 0.3;
+                gain.gain.setValueAtTime(vol, burstTime);
+            });
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            noise.start(t);
+            noise.stop(t + 0.3);
+        }
+
+        // Sequencer Clock & Scheduler
+        function nextNote() {
+            const secondsPerBeat = 60.0 / tempo;
+            nextNoteTime += 0.25 * secondsPerBeat;
+            currentStep = (currentStep + 1) % 16;
+        }
+
+        function scheduleNote(stepNumber, time) {
+            trackNames.forEach(tr => {
+                if (tracks[tr][stepNumber] === 1) {
+                    playDrumSound(tr, time);
+                }
+            });
+
+            const audioTime = audioCtx.currentTime;
+            const latency = time - audioTime;
+            setTimeout(() => {
+                updateStepHighlight(stepNumber);
+            }, Math.max(0, latency * 1000));
+        }
+
+        function updateStepHighlight(step) {
+            document.querySelectorAll('.step-btn').forEach(btn => {
+                btn.classList.remove('playing');
+                if (parseInt(btn.dataset.step) === step) {
+                    btn.classList.add('playing');
+                }
+            });
+        }
+
+        function scheduler() {
+            while (nextNoteTime < audioCtx.currentTime + scheduleAheadTime) {
+                scheduleNote(currentStep, nextNoteTime);
+                nextNote();
+            }
+            if (isPlaying) {
+                timerID = setTimeout(scheduler, lookahead);
+            }
+        }
+
+        function togglePlay() {
+            initAudio();
+            if (isPlaying) {
+                stopSequence();
+            } else {
+                isPlaying = true;
+                currentStep = 0;
+                nextNoteTime = audioCtx.currentTime + 0.05;
+                document.getElementById('playBtn').textContent = 'PAUSE';
+                document.getElementById('playBtn').style.background = '#00E5FF';
+                document.getElementById('playBtn').style.color = '#121316';
+                updateLCD('STATUS: PLAYING // SEQUENCE ACTIVE');
+                scheduler();
+            }
+        }
+
+        function stopSequence() {
+            isPlaying = false;
+            clearTimeout(timerID);
+            currentStep = 0;
+            document.getElementById('playBtn').textContent = 'PLAY [SPC]';
+            document.getElementById('playBtn').style.background = '#FF5500';
+            document.getElementById('playBtn').style.color = '#fff';
+            updateLCD('STATUS: STOPPED');
+            document.querySelectorAll('.step-btn').forEach(btn => btn.classList.remove('playing'));
+        }
+
+        // Initialize on load
+        window.onload = () => {
+            buildSequencerUI();
+            loadPreset('house');
+        };
+    </script>
+</body>
+</html>
